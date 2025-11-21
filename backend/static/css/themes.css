@@ -1,0 +1,5 @@
+.department-card.engineering i { color: var(--engineering-color); }
+.department-card.food i { color: var(--food-color); }
+.department-card.feedmill i { color: var(--feedmill-color); }
+.department-card.hotel i { color: var(--hotel-color); }
+.department-card.laser i { color: var(--laser-color); }

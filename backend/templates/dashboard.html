@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIJI DMS Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f3f4f6;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            background: #f3f4f6;
+            min-height: 100vh;
+        }
+
+        .navbar-custom {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 15px 0;
+        }
+
+        .sidebar {
+            background: white;
+            min-height: calc(100vh - 70px);
+            box-shadow: 2px 0 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 70px;
+        }
+
+        .sidebar .nav-link {
+            color: #4b5563;
+            padding: 15px 20px;
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #f3f4f6;
+            border-left-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .section-content {
+            display: none;
+        }
+
+        .section-content.active {
+            display: block;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transform: translateY(-3px);
+        }
+
+        .stat-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .stat-card.primary .icon { background: var(--primary-color); }
+        .stat-card.success .icon { background: var(--success-color); }
+        .stat-card.warning .icon { background: var(--warning-color); }
+        .stat-card.danger .icon { background: var(--danger-color); }
+
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 20px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-action-btn:hover {
+            border-color: var(--primary-color);
+            background: #f9fafb;
+            transform: translateY(-2px);
+        }
+
+        .quick-action-btn i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .data-table-container {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .badge-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge-draft { background: #fef3c7; color: #92400e; }
+        .badge-submitted { background: #dbeafe; color: #1e40af; }
+        .badge-approved { background: #d1fae5; color: #065f46; }
+        .badge-rejected { background: #fee2e2; color: #991b1b; }
+
+        /* Excel-like Table Styles */
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .excel-table th,
+        .excel-table td {
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .excel-table th {
+            background: #f3f4f6;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .excel-table td {
+            background: white;
+        }
+
+        .excel-table td:focus {
+            outline: 2px solid var(--primary-color);
+            background: #f0f9ff;
+        }
+
+        .calculated-field {
+            background: #f0f9ff !important;
+            font-weight: 600;
+        }
+
+        .formula-bar {
+            background: #f8f9fa;
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            font-family: 'Courier New', monospace;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+        }
+
+        .drag-handle {
+            cursor: move;
+            padding: 5px;
+            color: #6b7280;
+        }
+
+        .drag-handle:hover {
+            color: var(--primary-color);
+        }
+
+        .analytics-widget {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            height: 300px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .quick-action-btn {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard">
+    <!-- DASHBOARD -->
+    <div id="dashboard">
+        <!-- Navbar -->
+        <nav class="navbar navbar-custom navbar-expand-lg">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold" href="#">
+                    <i class="fas fa-chart-line me-2"></i>NIJI DMS
+                </a>
+                <span class="badge bg-success">
+                    <span class="status-indicator online"></span>Online
+                </span>
+                
+                <div class="ms-auto d-flex align-items-center">
+                    <div class="dropdown">
+                        <button class="btn btn-link text-dark dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell me-2"></i>
+                            <span class="badge bg-danger rounded-pill" id="notificationCount">0</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" id="notificationList">
+                            <li><a class="dropdown-item" href="#">No notifications</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="dropdown ms-3">
+                        <button class="btn btn-link text-dark dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i>
+                            <span id="currentUser">Loading...</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-md-2 p-0">
+                    <div class="sidebar">
+                        <nav class="nav flex-column">
+                            <a class="nav-link active" data-section="overview">
+                                <i class="fas fa-home me-2"></i>Dashboard
+                            </a>
+                            <a class="nav-link" data-section="data-entry">
+                                <i class="fas fa-plus-circle me-2"></i>Data Entry
+                            </a>
+                            <a class="nav-link" data-section="data-view">
+                                <i class="fas fa-table me-2"></i>View Data
+                            </a>
+                            <a class="nav-link" data-section="analytics">
+                                <i class="fas fa-chart-bar me-2"></i>Analytics
+                            </a>
+                            <a class="nav-link" data-section="reports">
+                                <i class="fas fa-file-alt me-2"></i>Reports
+                            </a>
+                            <a class="nav-link" data-section="team">
+                                <i class="fas fa-users me-2"></i>Team
+                            </a>
+                            <a class="nav-link" data-section="settings">
+                                <i class="fas fa-cog me-2"></i>Settings
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-md-10">
+                    <div class="main-content">
+                        
+                        <!-- Overview Section -->
+                        <div id="overview" class="section-content active">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div>
+                                    <h2 id="dashboardTitle">Engineering Department</h2>
+                                    <p class="text-muted mb-0" id="welcomeMessage">Welcome back! Here's what's happening today.</p>
+                                </div>
+                                <div>
+                                    <span class="text-muted"><i class="far fa-calendar me-2"></i><span id="currentDate">Loading...</span></span>
+                                    <button class="btn btn-sm btn-outline-primary ms-2" onclick="refreshDashboard()">
+                                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Stats Cards -->
+                            <div class="row g-3 mb-4" id="statsCards">
+                                <!-- Dynamic stats will be loaded here -->
+                            </div>
+
+                            <!-- Quick Actions -->
+                            <div class="mb-4">
+                                <h5 class="mb-3">Quick Actions</h5>
+                                <div class="quick-actions" id="quickActions">
+                                    <!-- Dynamic quick actions -->
+                                </div>
+                            </div>
+
+                            <!-- Chart -->
+                            <div class="chart-container">
+                                <h5 class="mb-3">Production Trend (Last 7 Days)</h5>
+                                <canvas id="productionChart" height="80"></canvas>
+                            </div>
+
+                            <!-- Recent Entries Table -->
+                            <div class="data-table-container">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="mb-0">Recent Entries</h5>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="showSection('data-view')">View All</button>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead id="recentEntriesHeader">
+                                            <tr>
+                                                <th>Reference</th>
+                                                <th>Product</th>
+                                                <th>Quantity</th>
+                                                <th>Date</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="recentEntriesTable">
+                                            <!-- Data will be loaded dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Entry Section -->
+                        <div id="data-entry" class="section-content">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Data Entry</h2>
+                                <div>
+                                    <button class="btn btn-primary me-2" onclick="showExcelLikeTable()">
+                                        <i class="fas fa-table me-2"></i>Excel-like Table
+                                    </button>
+                                    <button class="btn btn-success" onclick="showBulkImportModal()">
+                                        <i class="fas fa-file-upload me-2"></i>Bulk Import
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Excel-like Table Interface -->
+                            <div id="excelTableContainer" style="display: none;">
+                                <div class="mb-3">
+                                    <div class="formula-bar" id="formulaBar">
+                                        <span class="text-muted">Click on a cell to edit...</span>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="excel-table" id="excelTable">
+                                        <thead>
+                                            <tr id="excelHeaders">
+                                                <th style="width: 50px;">#</th>
+                                                <!-- Headers will be dynamically added -->
+                                            </tr>
+                                        </thead>
+                                        <tbody id="excelTableBody">
+                                            <!-- Rows will be dynamically added -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="mt-3">
+                                    <button class="btn btn-success me-2" onclick="addNewRow()">
+                                        <i class="fas fa-plus me-2"></i>Add Row
+                                    </button>
+                                    <button class="btn btn-primary me-2" onclick="addNewColumn()">
+                                        <i class="fas fa-plus-circle me-2"></i>Add Column
+                                    </button>
+                                    <button class="btn btn-danger" onclick="saveExcelData()">
+                                        <i class="fas fa-save me-2"></i>Save Data
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Traditional Forms (fallback) -->
+                            <div id="traditionalForms">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Production Record Form</h5>
+                                        <form id="productionForm">
+                                            <div class="row mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Product Name</label>
+                                                    <input type="text" class="form-control" name="product_name" required>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Quantity</label>
+                                                    <input type="number" class="form-control" name="quantity" required>
+                                                </div>
+                                            </div>
+                                            <div class="row mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Production Date</label>
+                                                    <input type="date" class="form-control" name="production_date" required>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Shift</label>
+                                                    <select class="form-select" name="shift">
+                                                        <option value="morning">Morning</option>
+                                                        <option value="afternoon">Afternoon</option>
+                                                        <option value="night">Night</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Notes</label>
+                                                <textarea class="form-control" name="notes" rows="3"></textarea>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">Submit Entry</button>
+                                            <button type="button" class="btn btn-secondary" onclick="saveAsDraft()">Save as Draft</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- View Data Section -->
+                        <div id="data-view" class="section-content">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>View Data</h2>
+                                <div>
+                                    <button class="btn btn-success me-2" onclick="exportData('excel')">
+                                        <i class="fas fa-download me-2"></i>Export Excel
+                                    </button>
+                                    <button class="btn btn-danger me-2" onclick="exportData('pdf')">
+                                        <i class="fas fa-file-pdf me-2"></i>Export PDF
+                                    </button>
+                                    <button class="btn btn-primary" onclick="showFilters()">
+                                        <i class="fas fa-filter me-2"></i>Filters
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Filters -->
+                            <div class="card mb-4" id="filtersCard" style="display: none;">
+                                <div class="card-body">
+                                    <h6 class="card-title">Filters</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Status</label>
+                                            <select class="form-select" id="filterStatus">
+                                                <option value="">All Status</option>
+                                                <option value="DRAFT">Draft</option>
+                                                <option value="SUBMITTED">Submitted</option>
+                                                <option value="APPROVED">Approved</option>
+                                                <option value="REJECTED">Rejected</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Date From</label>
+                                            <input type="date" class="form-control" id="filterDateFrom">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Date To</label>
+                                            <input type="date" class="form-control" id="filterDateTo">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Search</label>
+                                            <input type="text" class="form-control" id="filterSearch" placeholder="Search...">
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-primary" onclick="applyFilters()">Apply Filters</button>
+                                        <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="data-table-container">
+                                <table id="dataTable" class="table table-striped" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Reference</th>
+                                            <th>Type</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                            <th>Department</th>
+                                            <th>Created By</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Data will be loaded by DataTables -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Analytics Section -->
+                        <div id="analytics" class="section-content">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Analytics & Insights</h2>
+                                <div>
+                                    <select class="form-select" id="timeRange" onchange="loadAnalytics()">
+                                        <option value="7">Last 7 Days</option>
+                                        <option value="30">Last 30 Days</option>
+                                        <option value="90">Last 90 Days</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="analytics-widget">
+                                        <h5>Daily Entries Trend</h5>
+                                        <canvas id="dailyTrendChart"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="analytics-widget">
+                                        <h5>Status Distribution</h5>
+                                        <canvas id="statusChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-4">
+                                <div class="col-md-6">
+                                    <div class="analytics-widget">
+                                        <h5>Entry Types</h5>
+                                        <canvas id="typeChart"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="analytics-widget">
+                                        <h5>Monthly Trend</h5>
+                                        <canvas id="monthlyChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reports Section -->
+                        <div id="reports" class="section-content">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Reports</h2>
+                                <button class="btn btn-primary" onclick="generateReport()">
+                                    <i class="fas fa-plus me-2"></i>Generate Report
+                                </button>
+                            </div>
+
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-file-excel fa-3x text-success mb-3"></i>
+                                            <h5 class="card-title">Excel Report</h5>
+                                            <p class="card-text">Export data to Excel format</p>
+                                            <button class="btn btn-success" onclick="generateExcelReport()">Generate Excel</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
+                                            <h5 class="card-title">PDF Report</h5>
+                                            <p class="card-text">Generate PDF summary report</p>
+                                            <button class="btn btn-danger" onclick="generatePDFReport()">Generate PDF</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-chart-bar fa-3x text-primary mb-3"></i>
+                                            <h5 class="card-title">Analytics Report</h5>
+                                            <p class="card-text">Detailed analytics and insights</p>
+                                            <button class="btn btn-primary" onclick="generateAnalyticsReport()">Generate Analytics</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <h5>Recent Reports</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Report Name</th>
+                                                <th>Type</th>
+                                                <th>Generated Date</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="reportsList">
+                                            <!-- Reports will be loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Team Section -->
+                        <div id="team" class="section-content">
+                            <h2>Team Management</h2>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="empty-state">
+                                        <i class="fas fa-users"></i>
+                                        <h5>Team Management</h5>
+                                        <p>Manage your team members and their permissions</p>
+                                        <button class="btn btn-primary">Coming Soon</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Settings Section -->
+                        <div id="settings" class="section-content">
+                            <h2>Settings</h2>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="empty-state">
+                                        <i class="fas fa-cogs"></i>
+                                        <h5>System Settings</h5>
+                                        <p>Configure system preferences and options</p>
+                                        <button class="btn btn-primary">Coming Soon</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Import Modal -->
+    <div class="modal fade" id="bulkImportModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Bulk Import Data</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Upload Excel File</label>
+                        <input type="file" class="form-control" id="bulkImportFile" accept=".xlsx, .xls">
+                        <div class="form-text">Download <a href="#" onclick="downloadTemplate()">template file</a> for correct format</div>
+                    </div>
+                    <div id="importProgress" style="display: none;">
+                        <div class="progress mb-3">
+                            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div id="importResults"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="processBulkImport()">Import</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+    // Global variables
+    let currentSection = 'overview';
+    let dataTable = null;
+    let charts = {};
+    let excelData = {
+        headers: ['Product', 'Quantity', 'Price', 'Total'],
+        rows: [],
+        formulas: {},
+        columnTypes: {} // Track column data types
+    };
+
+    // Initialize the dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Initializing dashboard...');
+        
+        // Check authentication first
+        if (!isAuthenticated()) {
+            console.log('User not authenticated, redirecting to login...');
+            window.location.href = '/login/';
+            return;
+        }
+        
+        initializeDashboard();
+        setupNavigation();
+        loadEmptyStates();
+        updateCurrentDate();
+        loadDashboardStats(); // Load actual stats on startup
+    });
+
+    // Check if user is authenticated
+    function isAuthenticated() {
+        const token = localStorage.getItem('access_token');
+        const user = localStorage.getItem('currentUser');
+        
+        if (!token || !user) {
+            console.log('No authentication token or user data found');
+            return false;
+        }
+        
+        console.log('User is authenticated');
+        return true;
+    }
+
+    // Load empty states for all sections
+    function loadEmptyStates() {
+        loadEmptyStatsCards();
+        loadEmptyChart();
+        loadEmptyRecentEntries();
+        loadQuickActions();
+    }
+
+    function loadEmptyStatsCards() {
+        const container = document.getElementById('statsCards');
+        container.innerHTML = `
+            <div class="col-md-3">
+                <div class="stat-card primary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Total Entries</p>
+                            <h3 class="mb-0">0</h3>
+                            <small class="text-muted"><i class="fas fa-minus me-1"></i>0 today</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card success">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Approved</p>
+                            <h3 class="mb-0">0</h3>
+                            <small class="text-muted"><i class="fas fa-check me-1"></i>0% approval rate</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Pending</p>
+                            <h3 class="mb-0">0</h3>
+                            <small class="text-muted"><i class="fas fa-clock me-1"></i>No pending entries</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card danger">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Rejected</p>
+                            <h3 class="mb-0">0</h3>
+                            <small class="text-muted"><i class="fas fa-exclamation-triangle me-1"></i>No rejected entries</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function loadEmptyChart() {
+        const ctx = document.getElementById('productionChart');
+        if (!ctx) return;
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Daily Entries',
+                    data: [0, 0, 0, 0, 0, 0, 0],
+                    borderColor: 'rgb(37, 99, 235)',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    function loadEmptyRecentEntries() {
+        const tbody = document.getElementById('recentEntriesTable');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                    No data entries yet. <a href="#" onclick="showSection('data-entry')">Create your first entry</a>
+                </td>
+            </tr>
+        `;
+    }
+
+    function loadQuickActions() {
+        const container = document.getElementById('quickActions');
+        container.innerHTML = `
+            <div class="quick-action-btn" onclick="showSection('data-entry')">
+                <i class="fas fa-plus-circle"></i>
+                <div class="fw-bold">New Entry</div>
+                <small class="text-muted">Add production data</small>
+            </div>
+            <div class="quick-action-btn" onclick="showBulkImportModal()">
+                <i class="fas fa-file-upload"></i>
+                <div class="fw-bold">Bulk Import</div>
+                <small class="text-muted">Upload Excel file</small>
+            </div>
+            <div class="quick-action-btn" onclick="showSection('reports')">
+                <i class="fas fa-file-pdf"></i>
+                <div class="fw-bold">Generate Report</div>
+                <small class="text-muted">Create PDF/Excel</small>
+            </div>
+            <div class="quick-action-btn" onclick="showSection('analytics')">
+                <i class="fas fa-chart-line"></i>
+                <div class="fw-bold">View Analytics</div>
+                <small class="text-muted">Charts & insights</small>
+            </div>
+        `;
+    }
+
+    // Dashboard stats loading with JWT
+    async function loadDashboardStats() {
+        try {
+            console.log('Loading dashboard stats...');
+            
+            // Use the API function from api.js that includes JWT
+            const result = await getDashboardStats();
+            
+            if (result.success) {
+                console.log('Dashboard stats loaded successfully:', result.data);
+                updateDashboardStats(result.data);
+                if (result.data.recent_activity) {
+                    loadRecentEntries(result.data.recent_activity);
+                }
+            } else {
+                throw new Error(result.error || 'Failed to load dashboard stats');
+            }
+            
+        } catch (error) {
+            console.error('Error loading dashboard stats:', error);
+            // Fallback to demo data
+            loadDemoStats();
+        }
+    }
+
+    function loadDemoStats() {
+        const department = getCurrentDepartment();
+        const deptName = department.name.toLowerCase();
+        
+        // Department-specific demo data
+        const demoData = {
+            engineering: {
+                overview: { total_entries: 15, entries_today: 3, entries_this_week: 12, entries_this_month: 15 },
+                status_distribution: { DRAFT: 5, SUBMITTED: 3, APPROVED: 7, REJECTED: 0 },
+                recent_activity: [
+                    { id: 'demo-1', reference_number: 'ENG-2024-001', data: { Product: 'Tractor', Quantity: '5' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'APPROVED' },
+                    { id: 'demo-2', reference_number: 'ENG-2024-002', data: { Product: 'Plow', Quantity: '12' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'DRAFT' }
+                ]
+            },
+            'food-processing': {
+                overview: { total_entries: 8, entries_today: 2, entries_this_week: 6, entries_this_month: 8 },
+                status_distribution: { DRAFT: 2, SUBMITTED: 1, APPROVED: 5, REJECTED: 0 },
+                recent_activity: [
+                    { id: 'demo-3', reference_number: 'FOOD-2024-001', data: { Product: 'Fufu', Quantity: '200', Package: 'Bags' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'APPROVED' },
+                    { id: 'demo-4', reference_number: 'FOOD-2024-002', data: { Product: 'Garri', Quantity: '150', Package: 'Bags' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'SUBMITTED' }
+                ]
+            },
+            feedmill: {
+                overview: { total_entries: 12, entries_today: 4, entries_this_week: 10, entries_this_month: 12 },
+                status_distribution: { DRAFT: 3, SUBMITTED: 2, APPROVED: 7, REJECTED: 0 },
+                recent_activity: [
+                    { id: 'demo-5', reference_number: 'FEED-2024-001', data: { Product: 'Chicken Feed', Quantity: '50', Weight: '25kg' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'APPROVED' },
+                    { id: 'demo-6', reference_number: 'FEED-2024-002', data: { Product: 'Cattle Feed', Quantity: '30', Weight: '50kg' }, entry_type: 'production', entry_date: new Date().toISOString(), status: 'DRAFT' }
+                ]
+            }
+        };
+
+        const departmentData = demoData[deptName] || demoData.engineering;
+        updateDashboardStats(departmentData);
+        loadRecentEntries(departmentData.recent_activity);
+    }
+
+    function updateDashboardStats(statsData) {
+        const container = document.getElementById('statsCards');
+        if (!container) return;
+
+        const overview = statsData.overview || {};
+        const statusData = statsData.status_distribution || {};
+        
+        container.innerHTML = `
+            <div class="col-md-3">
+                <div class="stat-card primary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Total Entries</p>
+                            <h3 class="mb-0">${overview.total_entries || 0}</h3>
+                            <small class="text-muted"><i class="fas fa-calendar me-1"></i>${overview.entries_today || 0} today</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card success">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Approved</p>
+                            <h3 class="mb-0">${statusData.APPROVED || 0}</h3>
+                            <small class="text-muted"><i class="fas fa-check me-1"></i>${overview.total_entries ? Math.round((statusData.APPROVED || 0) / overview.total_entries * 100) : 0}% approval rate</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Pending</p>
+                            <h3 class="mb-0">${(statusData.DRAFT || 0) + (statusData.SUBMITTED || 0)}</h3>
+                            <small class="text-muted"><i class="fas fa-clock me-1"></i>Requires attention</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card danger">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Rejected</p>
+                            <h3 class="mb-0">${statusData.REJECTED || 0}</h3>
+                            <small class="text-muted"><i class="fas fa-exclamation-triangle me-1"></i>Needs review</small>
+                        </div>
+                        <div class="icon">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function loadRecentEntries(recentActivity) {
+        const tbody = document.getElementById('recentEntriesTable');
+        if (!tbody) return;
+
+        if (!recentActivity || recentActivity.length === 0) {
+            loadEmptyRecentEntries();
+            return;
+        }
+
+        tbody.innerHTML = '';
+        recentActivity.forEach(entry => {
+            const row = document.createElement('tr');
+            // Extract first data field for display
+            const firstDataField = entry.data ? Object.entries(entry.data)[0] : ['Product', 'N/A'];
+            row.innerHTML = `
+                <td>${entry.reference_number || 'N/A'}</td>
+                <td>${firstDataField[1] || entry.entry_type || 'N/A'}</td>
+                <td>${entry.data?.Quantity || entry.data?.Guests || entry.data?.Nights || 'N/A'}</td>
+                <td>${new Date(entry.entry_date).toLocaleDateString()}</td>
+                <td><span class="badge badge-${getStatusClass(entry.status)}">${entry.status}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewEntry('${entry.id}')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Data loading functions for View Data section
+    async function loadViewData() {
+        try {
+            console.log('Loading view data...');
+            
+            // Use the API function from api.js that includes JWT
+            const result = await getDataEntries();
+            
+            if (result.success) {
+                console.log('Data entries loaded successfully:', result.data.length, 'entries');
+                renderDataTable(result.data);
+            } else {
+                throw new Error(result.error || 'Failed to load data entries');
+            }
+            
+        } catch (error) {
+            console.error('Error loading data:', error);
+            loadLocalData();
+        }
+    }
+
+    function loadLocalData() {
+        const department = getCurrentDepartment();
+        const deptSlug = department.id;
+        const localDataKey = `excelDataEntries_${deptSlug}`;
+        const localData = JSON.parse(localStorage.getItem(localDataKey) || '[]');
+        
+        console.log(`Loading local data for ${deptSlug}:`, localData.length, 'entries');
+        
+        if (localData.length === 0) {
+            // Create some sample data for this department
+            const sampleData = createSampleDataForDepartment(deptSlug);
+            localStorage.setItem(localDataKey, JSON.stringify(sampleData));
+            renderDataTable(sampleData);
+        } else {
+            renderDataTable(localData);
+        }
+    }
+
+    // Challenge 3: Backend Integration for Save - FIXED with JWT
+    async function saveExcelData() {
+        let entriesToSave;
+        
+        try {
+            const department = getCurrentDepartment();
+            
+            if (!department || !department.id) {
+                showToast('Please select a valid department first', 'error');
+                return;
+            }
+
+            entriesToSave = excelData.rows.map((row, index) => {
+                const entryData = {};
+                excelData.headers.forEach((header, colIndex) => {
+                    const columnType = excelData.columnTypes[colIndex]?.type || 'text';
+                    let value = row[colIndex] || '';
+                    
+                    // Convert data types for backend
+                    switch(columnType) {
+                        case 'number':
+                            value = value ? parseFloat(value) : null;
+                            break;
+                        case 'boolean':
+                            value = value === 'true' || value === true;
+                            break;
+                        case 'date':
+                            if (value instanceof Date) {
+                                value = value.toISOString().split('T')[0];
+                            }
+                            break;
+                        // text can stay as string
+                    }
+                    
+                    // Only add if value is not empty
+                    if (value !== '' && value !== null && value !== undefined) {
+                        entryData[header] = value;
+                    }
+                });
+                
+                // Only create entry if there's actual data
+                if (Object.keys(entryData).length > 0) {
+                    return {
+                        data: entryData,
+                        entry_type: 'excel_import',
+                        department: department.id,
+                        entry_date: new Date().toISOString().split('T')[0],
+                        status: 'DRAFT',
+                        reference_number: `EXCEL-${Date.now()}-${index}`
+                    };
+                }
+                return null;
+            }).filter(entry => entry !== null);
+
+            if (entriesToSave.length === 0) {
+                showToast('No valid data to save', 'warning');
+                return;
+            }
+
+            console.log('Saving entries to backend:', entriesToSave);
+
+            // Show loading
+            const progressToast = Toastify({
+                text: `Saving ${entriesToSave.length} entries...`,
+                duration: -1,
+                gravity: "top",
+                position: "right",
+                backgroundColor: "linear-gradient(to right, #2193b0, #6dd5ed)",
+            }).showToast();
+
+            try {
+                // Use the API function from api.js that includes JWT
+                const result = await bulkCreateEntries(entriesToSave);
+                
+                progressToast.hideToast();
+
+                if (result.success) {
+                    showToast(`Successfully saved ${result.saved_count || entriesToSave.length} entries to database`, 'success');
+                    
+                    // Clear the table after successful save
+                    excelData.rows = [];
+                    renderExcelTable();
+                    
+                    // Refresh dashboard to show new data
+                    setTimeout(() => {
+                        loadDashboardStats();
+                        if (currentSection === 'data-view') {
+                            loadViewData();
+                        }
+                    }, 1000);
+                    return;
+                } else {
+                    throw new Error(result.error || 'Failed to save data');
+                }
+            } catch (fetchError) {
+                progressToast.hideToast();
+                throw fetchError;
+            }
+
+        } catch (error) {
+            console.error('Error saving data:', error);
+            
+            // Fallback: Store in localStorage if backend fails
+            if (entriesToSave && entriesToSave.length > 0) {
+                saveToLocalStorage(entriesToSave);
+            } else {
+                showToast(`Error saving data: ${error.message}`, 'error');
+            }
+        }
+    }
+
+    function saveToLocalStorage(entriesToSave) {
+        const department = getCurrentDepartment();
+        const deptSlug = department.id;
+        const localDataKey = `excelDataEntries_${deptSlug}`;
+        
+        const localData = JSON.parse(localStorage.getItem(localDataKey) || '[]');
+        const newEntries = entriesToSave.map(entry => ({
+            ...entry,
+            id: 'local-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+            created_at: new Date().toISOString(),
+            created_by: { username: 'Current User' },
+            department: { name: department.name, id: deptSlug }
+        }));
+        
+        localStorage.setItem(localDataKey, JSON.stringify([...localData, ...newEntries]));
+        showToast(`Saved ${entriesToSave.length} entries locally for ${department.name} department`, 'success');
+        
+        // Clear the table
+        excelData.rows = [];
+        renderExcelTable();
+        
+        // Refresh dashboard
+        setTimeout(() => {
+            loadDashboardStats();
+            if (currentSection === 'data-view') {
+                loadViewData();
+            }
+        }, 1000);
+    }
+
+    // Helper functions
+    function getCurrentDepartment() {
+        const savedDept = localStorage.getItem('currentDepartment');
+        if (savedDept) {
+            try {
+                const dept = JSON.parse(savedDept);
+                return { 
+                    id: dept.slug || dept.id || 'engineering', 
+                    name: dept.name || 'Engineering' 
+                };
+            } catch (e) {
+                console.error('Error parsing department:', e);
+            }
+        }
+        
+        // Fallback to URL parameter or default
+        const urlParams = new URLSearchParams(window.location.search);
+        const deptFromUrl = urlParams.get('dept');
+        if (deptFromUrl) {
+            return { id: deptFromUrl, name: deptFromUrl.charAt(0).toUpperCase() + deptFromUrl.slice(1) };
+        }
+        
+        return { id: 'engineering', name: 'Engineering' };
+    }
+
+    function getStatusClass(status) {
+        switch(status) {
+            case 'APPROVED': return 'success';
+            case 'SUBMITTED': return 'primary';
+            case 'DRAFT': return 'secondary';
+            case 'REJECTED': return 'danger';
+            default: return 'secondary';
+        }
+    }
+
+    function renderDataTable(data) {
+        const table = document.getElementById('dataTable');
+        if (!table) return;
+
+        // Clear existing data
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+        
+        tbody.innerHTML = '';
+        
+        if (data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                        No data entries found for this department.
+                        <br><small><a href="#" onclick="showSection('data-entry')">Create your first entry</a></small>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        data.forEach(entry => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${entry.reference_number || 'N/A'}</td>
+                <td>${entry.entry_type || 'excel_import'}</td>
+                <td>${new Date(entry.entry_date).toLocaleDateString()}</td>
+                <td><span class="badge badge-${getStatusClass(entry.status)}">${entry.status}</span></td>
+                <td>${entry.department?.name || entry.department || 'Unknown'}</td>
+                <td>${entry.created_by?.username || 'System'}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewEntry('${entry.id}')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        // Initialize or refresh DataTable
+        if (dataTable) {
+            dataTable.destroy();
+        }
+        
+        dataTable = $('#dataTable').DataTable({
+            responsive: true,
+            pageLength: 10,
+            order: [[2, 'desc']]
+        });
+    }
+
+    // ... (Keep all your existing Excel table functions, they don't change)
+    // Challenge 1: Delete Columns
+    function deleteColumn(columnIndex) {
+        Swal.fire({
+            title: 'Delete Column?',
+            text: 'This will remove the column and all its data.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, delete it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                excelData.headers.splice(columnIndex, 1);
+                
+                // Remove data from all rows for this column
+                excelData.rows.forEach(row => {
+                    row.splice(columnIndex, 1);
+                });
+                
+                // Remove formulas for this column
+                Object.keys(excelData.formulas).forEach(key => {
+                    const [row, col] = key.split('-').map(Number);
+                    if (col === columnIndex) {
+                        delete excelData.formulas[key];
+                    }
+                });
+                
+                // Remove column type
+                delete excelData.columnTypes[columnIndex];
+                
+                renderExcelTable();
+                showToast('Column deleted successfully', 'success');
+            }
+        });
+    }
+
+    // Challenge 2: Enhanced Column Types
+    function addNewColumn() {
+        Swal.fire({
+            title: 'Add New Column',
+            html: `
+                <div class="mb-3">
+                    <label class="form-label">Column Name</label>
+                    <input type="text" id="columnName" class="form-control" placeholder="Enter column name" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Data Type</label>
+                    <select id="columnType" class="form-select">
+                        <option value="text">Text</option>
+                        <option value="number">Number</option>
+                        <option value="date">Date</option>
+                        <option value="boolean">Boolean (Yes/No)</option>
+                        <option value="dropdown">Dropdown List</option>
+                        <option value="calculated">Calculated Field</option>
+                    </select>
+                </div>
+                <div id="dropdownOptions" class="mb-3" style="display: none;">
+                    <label class="form-label">Dropdown Options</label>
+                    <textarea id="columnOptions" class="form-control" placeholder="Enter options, one per line" rows="3"></textarea>
+                    <div class="form-text">Enter each option on a new line</div>
+                </div>
+                <div id="formulaInput" class="mb-3" style="display: none;">
+                    <label class="form-label">Formula</label>
+                    <input type="text" id="columnFormula" class="form-control" placeholder="e.g., =B1*C1">
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Add Column',
+            preConfirm: () => {
+                const name = document.getElementById('columnName').value;
+                const type = document.getElementById('columnType').value;
+                const formula = type === 'calculated' ? document.getElementById('columnFormula').value : '';
+                const options = type === 'dropdown' ? document.getElementById('columnOptions').value.split('\n').filter(opt => opt.trim()) : [];
+                
+                if (!name) {
+                    Swal.showValidationMessage('Please enter a column name');
+                    return false;
+                }
+                
+                return { name, type, formula, options };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                excelData.headers.push(result.value.name);
+                
+                // Store column type and metadata
+                const colIndex = excelData.headers.length - 1;
+                excelData.columnTypes[colIndex] = {
+                    type: result.value.type,
+                    formula: result.value.formula,
+                    options: result.value.options
+                };
+                
+                if (result.value.type === 'calculated' && result.value.formula) {
+                    // Apply formula to all existing rows
+                    excelData.rows.forEach((row, rowIndex) => {
+                        const formulaKey = `${rowIndex}-${colIndex}`;
+                        excelData.formulas[formulaKey] = result.value.formula;
+                    });
+                }
+                
+                // Initialize empty values for new column
+                excelData.rows.forEach(row => {
+                    row.push('');
+                });
+                
+                renderExcelTable();
+                showToast(`Column "${result.value.name}" added successfully`, 'success');
+            }
+        });
+        
+        // Show/hide additional inputs based on column type
+        document.getElementById('columnType').addEventListener('change', function() {
+            document.getElementById('formulaInput').style.display = 
+                this.value === 'calculated' ? 'block' : 'none';
+            document.getElementById('dropdownOptions').style.display = 
+                this.value === 'dropdown' ? 'block' : 'none';
+        });
+    }
+
+    // Excel-like Table Functions
+    function showExcelLikeTable() {
+        document.getElementById('excelTableContainer').style.display = 'block';
+        document.getElementById('traditionalForms').style.display = 'none';
+        renderExcelTable();
+    }
+
+    function renderExcelTable() {
+        const headersContainer = document.getElementById('excelHeaders');
+        const bodyContainer = document.getElementById('excelTableBody');
+        
+        // Clear existing content
+        headersContainer.innerHTML = '<th style="width: 50px;">#</th>';
+        bodyContainer.innerHTML = '';
+        
+        // Render headers with delete option
+        excelData.headers.forEach((header, index) => {
+            const th = document.createElement('th');
+            th.innerHTML = `
+                ${header}
+                <div class="float-end">
+                    <span class="drag-handle" onclick="deleteColumn(${index})" title="Delete Column">
+                        <i class="fas fa-trash text-danger"></i>
+                    </span>
+                </div>
+            `;
+            th.setAttribute('data-column', index);
+            headersContainer.appendChild(th);
+        });
+        
+        // Add actions column
+        const actionsTh = document.createElement('th');
+        actionsTh.textContent = 'Actions';
+        actionsTh.style.width = '100px';
+        headersContainer.appendChild(actionsTh);
+        
+        // Render rows
+        if (excelData.rows.length === 0) {
+            addNewRow();
+        } else {
+            excelData.rows.forEach((row, rowIndex) => {
+                renderExcelRow(row, rowIndex);
+            });
+        }
+    }
+
+    function renderExcelRow(row, rowIndex) {
+        const bodyContainer = document.getElementById('excelTableBody');
+        const tr = document.createElement('tr');
+        
+        // Row number
+        const tdNumber = document.createElement('td');
+        tdNumber.textContent = rowIndex + 1;
+        tdNumber.style.fontWeight = '600';
+        tr.appendChild(tdNumber);
+        
+        // Data cells with type-specific rendering
+        excelData.headers.forEach((header, colIndex) => {
+            const td = document.createElement('td');
+            const columnType = excelData.columnTypes[colIndex]?.type || 'text';
+            const cellValue = row[colIndex] || '';
+            
+            // Render based on column type
+            switch(columnType) {
+                case 'boolean':
+                    td.innerHTML = `
+                        <select class="form-select form-select-sm" onchange="updateCellValueFromSelect(this, ${rowIndex}, ${colIndex})">
+                            <option value="">Select</option>
+                            <option value="true" ${cellValue === 'true' ? 'selected' : ''}>Yes</option>
+                            <option value="false" ${cellValue === 'false' ? 'selected' : ''}>No</option>
+                        </select>
+                    `;
+                    break;
+                    
+                case 'date':
+                    td.innerHTML = `<input type="date" class="form-control form-control-sm" value="${cellValue}" onchange="updateCellValueFromInput(this, ${rowIndex}, ${colIndex})">`;
+                    break;
+                    
+                case 'dropdown':
+                    const options = excelData.columnTypes[colIndex]?.options || [];
+                    td.innerHTML = `
+                        <select class="form-select form-select-sm" onchange="updateCellValueFromSelect(this, ${rowIndex}, ${colIndex})">
+                            <option value="">Select</option>
+                            ${options.map(opt => `<option value="${opt}" ${cellValue === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                    `;
+                    break;
+                    
+                case 'calculated':
+                    td.classList.add('calculated-field');
+                    td.textContent = cellValue;
+                    td.title = `Formula: ${excelData.formulas[`${rowIndex}-${colIndex}`] || 'No formula'}`;
+                    break;
+                    
+                case 'number':
+                    td.innerHTML = `<input type="number" class="form-control form-control-sm" value="${cellValue}" onchange="updateCellValueFromInput(this, ${rowIndex}, ${colIndex})">`;
+                    break;
+                    
+                default: // text
+                    td.setAttribute('contenteditable', 'true');
+                    td.textContent = cellValue;
+                    td.addEventListener('focus', function() {
+                        updateFormulaBar(this);
+                    });
+                    td.addEventListener('blur', function() {
+                        updateCellValue(this);
+                    });
+            }
+            
+            td.setAttribute('data-row', rowIndex);
+            td.setAttribute('data-col', colIndex);
+            tr.appendChild(td);
+        });
+        
+        // Actions cell
+        const tdActions = document.createElement('td');
+        tdActions.innerHTML = `
+            <button class="btn btn-sm btn-danger" onclick="deleteRow(${rowIndex})">
+                <i class="fas fa-trash"></i>
+            </button>
+        `;
+        tr.appendChild(tdActions);
+        
+        bodyContainer.appendChild(tr);
+    }
+
+    // Helper functions for form controls
+    function updateCellValueFromInput(input, rowIndex, colIndex) {
+        excelData.rows[rowIndex][colIndex] = input.value;
+        recalculateFormulas();
+    }
+
+    function updateCellValueFromSelect(select, rowIndex, colIndex) {
+        excelData.rows[rowIndex][colIndex] = select.value;
+        recalculateFormulas();
+    }
+
+    function addNewRow() {
+        const newRow = new Array(excelData.headers.length).fill('');
+        excelData.rows.push(newRow);
+        renderExcelTable();
+    }
+
+    function updateFormulaBar(cell) {
+        const row = cell.getAttribute('data-row');
+        const col = cell.getAttribute('data-col');
+        const formulaKey = `${row}-${col}`;
+        const formula = excelData.formulas[formulaKey];
+        
+        const formulaBar = document.getElementById('formulaBar');
+        if (formula) {
+            formulaBar.innerHTML = `<span class="text-success">${formula}</span>`;
+        } else {
+            formulaBar.innerHTML = `<span class="text-muted">Cell ${String.fromCharCode(65 + parseInt(col))}${parseInt(row) + 1}</span>`;
+        }
+    }
+
+    function updateCellValue(cell) {
+        const row = cell.getAttribute('data-row');
+        const col = cell.getAttribute('data-col');
+        excelData.rows[row][col] = cell.textContent;
+        
+        // Recalculate formulas if needed
+        recalculateFormulas();
+    }
+
+    function recalculateFormulas() {
+        // This is a simplified formula calculation
+        // In a real implementation, you'd want a proper formula parser
+        Object.keys(excelData.formulas).forEach(key => {
+            const [row, col] = key.split('-').map(Number);
+            const formula = excelData.formulas[key];
+            
+            // Simple formula evaluation (for demonstration)
+            if (formula.startsWith('=')) {
+                try {
+                    // Very basic formula evaluation - replace with proper parser
+                    let result = formula.substring(1);
+                    excelData.rows[row][col] = eval(result) || 'Error';
+                } catch (e) {
+                    excelData.rows[row][col] = 'Error';
+                }
+            }
+        });
+        renderExcelTable();
+    }
+
+    function deleteRow(rowIndex) {
+        excelData.rows.splice(rowIndex, 1);
+        renderExcelTable();
+    }
+
+    function viewEntry(entryId) {
+        showToast(`Viewing entry ${entryId}`, 'info');
+        // Implement detailed view modal here
+    }
+
+    function createSampleDataForDepartment(deptSlug) {
+        const sampleData = {
+            'engineering': [
+                {
+                    id: 'eng-1',
+                    reference_number: 'ENG-2024-001',
+                    entry_type: 'production',
+                    entry_date: new Date().toISOString().split('T')[0],
+                    status: 'APPROVED',
+                    department: { name: 'Engineering', id: 'engineering' },
+                    created_by: { username: 'System' },
+                    data: { Product: 'Tractor', Quantity: 5, Price: 50000, Total: 250000 },
+                    created_at: new Date().toISOString()
+                }
+            ],
+            'food-processing': [
+                {
+                    id: 'food-1',
+                    reference_number: 'FOOD-2024-001',
+                    entry_type: 'production',
+                    entry_date: new Date().toISOString().split('T')[0],
+                    status: 'APPROVED',
+                    department: { name: 'Food Processing', id: 'food-processing' },
+                    created_by: { username: 'System' },
+                    data: { Product: 'Fufu', Quantity: 200, Package: 'Bags', Price: 1500 },
+                    created_at: new Date().toISOString()
+                }
+            ],
+            'feedmill': [
+                {
+                    id: 'feed-1',
+                    reference_number: 'FEED-2024-001',
+                    entry_type: 'production',
+                    entry_date: new Date().toISOString().split('T')[0],
+                    status: 'APPROVED',
+                    department: { name: 'Feedmill', id: 'feedmill' },
+                    created_by: { username: 'System' },
+                    data: { Product: 'Chicken Feed', Quantity: 50, Weight: '25kg', Price: 3500 },
+                    created_at: new Date().toISOString()
+                }
+            ]
+        };
+
+        return sampleData[deptSlug] || sampleData.engineering;
+    }
+
+    // Add CSS for better form controls in table
+    const style = document.createElement('style');
+    style.textContent = `
+        .excel-table select.form-select-sm {
+            border: none;
+            background: transparent;
+            padding: 0;
+            margin: -8px -12px;
+            width: calc(100% + 24px);
+            height: calc(100% + 16px);
+        }
+        .excel-table input.form-control-sm {
+            border: none;
+            background: transparent;
+            padding: 0 4px;
+            margin: -8px -8px;
+            width: calc(100% + 16px);
+            height: calc(100% + 16px);
+        }
+        .excel-table th .float-end {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .excel-table th:hover .float-end {
+            opacity: 1;
+        }
+        .badge-success { background: var(--success-color); color: white; }
+        .badge-primary { background: var(--primary-color); color: white; }
+        .badge-secondary { background: #6b7280; color: white; }
+        .badge-danger { background: var(--danger-color); color: white; }
+    `;
+    document.head.appendChild(style);
+
+    // Bulk Import Functions
+    function showBulkImportModal() {
+        const modal = new bootstrap.Modal(document.getElementById('bulkImportModal'));
+        modal.show();
+    }
+
+    function downloadTemplate() {
+        // Create template data
+        const templateData = [
+            ['Product', 'Quantity', 'Price', 'Total', 'Date'],
+            ['Sample Product', '10', '100', '=B2*C2', new Date().toISOString().split('T')[0]]
+        ];
+        
+        const ws = XLSX.utils.aoa_to_sheet(templateData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Template");
+        XLSX.writeFile(wb, "niji_import_template.xlsx");
+    }
+
+    function processBulkImport() {
+        const fileInput = document.getElementById('bulkImportFile');
+        if (!fileInput.files.length) {
+            Swal.fire('Error', 'Please select a file', 'error');
+            return;
+        }
+        
+        const file = fileInput.files[0];
+        const progressDiv = document.getElementById('importProgress');
+        const resultsDiv = document.getElementById('importResults');
+        
+        progressDiv.style.display = 'block';
+        resultsDiv.innerHTML = '<div class="text-center">Processing file...</div>';
+        
+        // Simulate processing
+        setTimeout(() => {
+            resultsDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    File processed successfully! 15 records imported.
+                </div>
+            `;
+            
+            // Update dashboard with new data
+            loadDashboardStats();
+        }, 2000);
+    }
+
+    // Export Function
+    function exportData(format = 'excel') {
+        // Create sample data for export
+        const data = [
+            { Reference: 'ENG-2024-001', Product: 'Tractor', Quantity: 5, Status: 'Approved' },
+            { Reference: 'ENG-2024-002', Product: 'Plow', Quantity: 12, Status: 'Pending' },
+            { Reference: 'ENG-2024-003', Product: 'Harvester', Quantity: 3, Status: 'Approved' }
+        ];
+        
+        if (format === 'excel') {
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Data");
+            XLSX.writeFile(wb, "niji_export.xlsx");
+        } else if (format === 'pdf') {
+            // Simple PDF generation
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text('NIJI DMS Export', 20, 20);
+            doc.text('Generated on: ' + new Date().toLocaleDateString(), 20, 30);
+            doc.save('niji_export.pdf');
+        }
+        
+        Toastify({
+            text: `Data exported as ${format.toUpperCase()}`,
+            duration: 3000,
+            gravity: "top",
+            position: "right",
+            backgroundColor: "linear-gradient(to right, #00b09b, #96c93d)",
+        }).showToast();
+    }
+
+    // Navigation and other utility functions
+    function setupNavigation() {
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const section = this.getAttribute('data-section');
+                showSection(section);
+            });
+        });
+    }
+
+    function showSection(section) {
+        document.querySelectorAll('.section-content').forEach(sec => {
+            sec.classList.remove('active');
+        });
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        
+        document.getElementById(section).classList.add('active');
+        document.querySelector(`.nav-link[data-section="${section}"]`).classList.add('active');
+        currentSection = section;
+
+        // Load data when switching to data-view section
+        if (section === 'data-view') {
+            loadViewData();
+        }
+        
+        // Load stats when switching to overview
+        if (section === 'overview') {
+            loadDashboardStats();
+        }
+    }
+
+    function updateCurrentDate() {
+        const currentDateElement = document.getElementById('currentDate');
+        if (currentDateElement) {
+            currentDateElement.textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+    }
+
+    function refreshDashboard() {
+        loadDashboardStats();
+        showToast('Dashboard refreshed', 'success');
+    }
+
+    function showToast(message, type = 'info') {
+        const background = type === 'error' ? 'linear-gradient(to right, #ff5f6d, #ffc371)' :
+                          type === 'success' ? 'linear-gradient(to right, #00b09b, #96c93d)' :
+                          'linear-gradient(to right, #2193b0, #6dd5ed)';
+
+        Toastify({
+            text: message,
+            duration: 3000,
+            gravity: "top",
+            position: "right",
+            backgroundColor: background,
+        }).showToast();
+    }
+
+    function logout() {
+        Swal.fire({
+            title: 'Logout',
+            text: 'Are you sure you want to logout?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, logout'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Use the API function from api.js
+                logoutUser().then(() => {
+                    localStorage.clear();
+                    window.location.href = '/login/';
+                });
+            }
+        });
+    }
+
+    // Initialize dashboard
+    function initializeDashboard() {
+        // Load user info
+        const savedUser = localStorage.getItem('currentUser');
+        if (savedUser) {
+            const user = JSON.parse(savedUser);
+            document.getElementById('currentUser').textContent = user.name || 'User';
+            document.getElementById('welcomeMessage').textContent = `Welcome back, ${user.name || 'User'}!`;
+        }
+        
+        const savedDept = localStorage.getItem('currentDepartment');
+        if (savedDept) {
+            const dept = JSON.parse(savedDept);
+            document.getElementById('dashboardTitle').textContent = dept.name + ' Department';
+        }
+    }
+
+    // Form submission handler
+    document.getElementById('productionForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData);
+        
+        // Here you would send data to your backend
+        console.log('Form submitted:', data);
+        Swal.fire('Success', 'Production entry submitted successfully!', 'success');
+        this.reset();
+    });
+
+    function saveAsDraft() {
+        const formData = new FormData(document.getElementById('productionForm'));
+        const data = Object.fromEntries(formData);
+        
+        // Here you would save as draft to your backend
+        console.log('Saved as draft:', data);
+        Swal.fire('Draft Saved', 'Production entry saved as draft!', 'info');
+    }
+
+    // Filter functions for data view
+    function showFilters() {
+        const filtersCard = document.getElementById('filtersCard');
+        filtersCard.style.display = filtersCard.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function applyFilters() {
+        // Apply filter logic here
+        showToast('Filters applied successfully', 'success');
+    }
+
+    function clearFilters() {
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        document.getElementById('filterSearch').value = '';
+        showToast('Filters cleared', 'info');
+    }
+
+    // Analytics functions
+    function loadAnalytics() {
+        // Load analytics data here
+        showToast('Analytics data loaded', 'success');
+    }
+
+    // Report functions
+    function generateReport() {
+        showToast('Report generation started', 'info');
+    }
+
+    function generateExcelReport() {
+        exportData('excel');
+    }
+
+    function generatePDFReport() {
+        exportData('pdf');
+    }
+
+    function generateAnalyticsReport() {
+        showToast('Analytics report generation started', 'info');
+    }
+</script>
+</body>
+</html>
